@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sprite — v3 State System</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 36px;
+      min-height: 100vh;
+      background: #0e1117;
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+
+    /* ── Wrapper: handles happy translateY ── */
+    #sprite-wrapper {
+      transition: transform 400ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* ── Sprite div: breathing scale ── */
+    #sprite {
+      width: 200px;
+      height: 200px;
+      transform-origin: center bottom;
+      animation: breathe 3s ease-in-out infinite;
+    }
+
+    @keyframes breathe {
+      0%, 100% { transform: scale(1.0); }
+      50%       { transform: scale(1.05); }
+    }
+
+    /* ── Eye + shine: smooth tracking ── */
+    #left-pupil, #right-pupil,
+    #left-shine, #right-shine {
+      transition: transform 200ms ease-out;
+    }
+
+    /* ── Body color overlays: fade between states ── */
+    #body-thinking, #body-happy {
+      opacity: 0;
+      transition: opacity 400ms ease;
+    }
+
+    /* ── Mouth cross-fade ── */
+    .mouth-shape {
+      opacity: 0;
+      transition: opacity 300ms ease;
+    }
+    #mouth-idle { opacity: 1; } /* default */
+
+    /* ── State buttons ── */
+    .controls {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn {
+      padding: 8px 22px;
+      border-radius: 8px;
+      border: 1px solid #2a3344;
+      background: #161b26;
+      color: #546880;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: border-color 200ms, color 200ms, background 200ms, box-shadow 200ms;
+    }
+    .btn:hover { color: #aaddee; border-color: #aaddee; }
+
+    .btn[data-state="idle"].active {
+      background: rgba(170,221,238,0.10);
+      border-color: #aaddee; color: #d6f0f5;
+      box-shadow: 0 0 12px rgba(170,221,238,0.15);
+    }
+    .btn[data-state="thinking"].active {
+      background: rgba(170,187,238,0.10);
+      border-color: #aabbee; color: #d4e8f5;
+      box-shadow: 0 0 12px rgba(170,187,238,0.15);
+    }
+    .btn[data-state="happy"].active {
+      background: rgba(170,238,153,0.10);
+      border-color: #aaee99; color: #d4f5d0;
+      box-shadow: 0 0 12px rgba(170,238,153,0.15);
+    }
+
+    /* ── State label ── */
+    #state-label {
+      font-size: 0.72rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #546880;
+      transition: color 400ms ease;
+      min-height: 1em;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="sprite-wrapper">
+    <div id="sprite">
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 200 200"
+        width="200" height="200"
+        role="img"
+        aria-label="Water-drop sprite"
+      >
+        <defs>
+          <!-- Idle gradient (base layer, always present) -->
+          <radialGradient id="bodyGrad" cx="42%" cy="35%" r="58%" fx="42%" fy="35%">
+            <stop offset="0%"   stop-color="#d6f0f5" />
+            <stop offset="55%"  stop-color="#aaddee" />
+            <stop offset="100%" stop-color="#6cb8cc" />
+          </radialGradient>
+          <!-- Thinking color overlay -->
+          <radialGradient id="bodyGradThink" cx="42%" cy="35%" r="58%" fx="42%" fy="35%">
+            <stop offset="0%"   stop-color="#d4e8f8" />
+            <stop offset="55%"  stop-color="#aabbee" />
+            <stop offset="100%" stop-color="#7099cc" />
+          </radialGradient>
+          <!-- Happy color overlay -->
+          <radialGradient id="bodyGradHappy" cx="42%" cy="35%" r="58%" fx="42%" fy="35%">
+            <stop offset="0%"   stop-color="#d4f5d0" />
+            <stop offset="55%"  stop-color="#aaee99" />
+            <stop offset="100%" stop-color="#6acc88" />
+          </radialGradient>
+          <!-- Specular shine -->
+          <radialGradient id="shineGrad" cx="50%" cy="50%" r="50%">
+            <stop offset="0%"   stop-color="#ffffff" stop-opacity="0.55" />
+            <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+          </radialGradient>
+          <!-- Eye socket -->
+          <radialGradient id="socketGrad" cx="50%" cy="40%" r="50%">
+            <stop offset="0%"   stop-color="#f0f8fb" />
+            <stop offset="100%" stop-color="#d8eef5" />
+          </radialGradient>
+          <!-- Drop shadow -->
+          <filter id="dropShadow" x="-15%" y="-10%" width="130%" height="130%">
+            <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#4a9fb5" flood-opacity="0.35" />
+          </filter>
+        </defs>
+
+        <!-- Body base (idle color, always visible) -->
+        <path id="body"
+          d="M 100 18 C 100 18,148 60,158 108 C 168 148,148 178,100 180 C 52 178,32 148,42 108 C 52 60,100 18,100 18 Z"
+          fill="url(#bodyGrad)"
+          filter="url(#dropShadow)"
+        />
+        <!-- Thinking color overlay (fades in) -->
+        <path id="body-thinking"
+          d="M 100 18 C 100 18,148 60,158 108 C 168 148,148 178,100 180 C 52 178,32 148,42 108 C 52 60,100 18,100 18 Z"
+          fill="url(#bodyGradThink)"
+        />
+        <!-- Happy color overlay (fades in) -->
+        <path id="body-happy"
+          d="M 100 18 C 100 18,148 60,158 108 C 168 148,148 178,100 180 C 52 178,32 148,42 108 C 52 60,100 18,100 18 Z"
+          fill="url(#bodyGradHappy)"
+        />
+
+        <!-- Specular highlight -->
+        <ellipse cx="80" cy="68" rx="22" ry="28"
+          fill="url(#shineGrad)" opacity="0.6"
+          transform="rotate(-20, 80, 68)" />
+
+        <!-- LEFT EYE -->
+        <ellipse id="left-socket" cx="78" cy="110" rx="17" ry="19"
+          fill="url(#socketGrad)" stroke="#aaddee" stroke-width="1.2" />
+        <circle id="left-pupil" cx="78" cy="112" r="8" fill="#1a1a2e" />
+        <circle id="left-shine" cx="81" cy="108" r="2.5" fill="#ffffff" opacity="0.75" />
+
+        <!-- RIGHT EYE -->
+        <ellipse id="right-socket" cx="122" cy="110" rx="17" ry="19"
+          fill="url(#socketGrad)" stroke="#aaddee" stroke-width="1.2" />
+        <circle id="right-pupil" cx="122" cy="112" r="8" fill="#1a1a2e" />
+        <circle id="right-shine" cx="125" cy="108" r="2.5" fill="#ffffff" opacity="0.75" />
+
+        <!-- MOUTHS — cross-fade via opacity -->
+        <!-- idle: flat / neutral line -->
+        <line id="mouth-idle" class="mouth-shape"
+          x1="88" y1="148" x2="112" y2="148"
+          stroke="#5a9fb0" stroke-width="2.8" stroke-linecap="round" />
+        <!-- thinking: small open circle (pondering "o") -->
+        <ellipse id="mouth-thinking" class="mouth-shape"
+          cx="100" cy="150" rx="6" ry="5"
+          fill="none" stroke="#7099cc" stroke-width="2.5" />
+        <!-- happy: wide smile arc -->
+        <path id="mouth-happy" class="mouth-shape"
+          d="M 84 144 Q 100 160 116 144"
+          fill="none" stroke="#6acc88" stroke-width="2.8" stroke-linecap="round" />
+
+      </svg>
+    </div>
+  </div>
+
+  <!-- State label -->
+  <div id="state-label">idle</div>
+
+  <!-- Control buttons -->
+  <div class="controls" role="group" aria-label="Sprite state">
+    <button class="btn active" data-state="idle"     id="btn-idle">Idle</button>
+    <button class="btn"        data-state="thinking" id="btn-thinking">Thinking</button>
+    <button class="btn"        data-state="happy"    id="btn-happy">Happy</button>
+  </div>
+
+  <script>
+    /*
+     * State machine + Eye tracking
+     *
+     * States: idle | thinking | happy
+     *
+     * Color: three overlapping SVG body paths; opacity transitions handle cross-fade.
+     * Mouth: three mouth elements (line / ellipse / path); opacity cross-fade.
+     * Breathe speed: JS sets sprite.style.animationDuration per state.
+     * Happy jump: CSS translateY on #sprite-wrapper via class.
+     * Thinking eyes: baseDy = -4 SVG units added before clamp.
+     * Eye tracking: SVG transform attribute on pupils/shines (isolates from CSS scale).
+     */
+    (function () {
+
+      // ── Config ──
+      const STATES = {
+        idle:     { breatheDur: '3s',   baseDy: 0,  wrapperY: '0px',   labelColor: '#6cb8cc' },
+        thinking: { breatheDur: '4.5s', baseDy: -4, wrapperY: '0px',   labelColor: '#7099cc' },
+        happy:    { breatheDur: '2s',   baseDy: 0,  wrapperY: '-12px', labelColor: '#6acc88' },
+      };
+      const MAX_MOUSE_OFFSET = 3;   // SVG units, mouse-driven max
+      const SOCKET_LIMIT     = 8;   // SVG units, absolute max (socket r - pupil r)
+      const IDLE_DELAY       = 1000; // ms
+
+      // ── Refs ──
+      const wrapper       = document.getElementById('sprite-wrapper');
+      const sprite        = document.getElementById('sprite');
+      const leftEl        = document.getElementById('left-pupil');
+      const rightEl       = document.getElementById('right-pupil');
+      const shineL        = document.getElementById('left-shine');
+      const shineR        = document.getElementById('right-shine');
+      const bodyThink     = document.getElementById('body-thinking');
+      const bodyHappy     = document.getElementById('body-happy');
+      const stateLabel    = document.getElementById('state-label');
+      const buttons       = document.querySelectorAll('.btn');
+
+      const mouthEls = {
+        idle:     document.getElementById('mouth-idle'),
+        thinking: document.getElementById('mouth-thinking'),
+        happy:    document.getElementById('mouth-happy'),
+      };
+
+      // ── State ──
+      let currentState = 'idle';
+      let mouseOffset  = { dx: 0, dy: 0 };
+      let idleTimer    = null;
+
+      // ── State machine ──
+      function setState(name) {
+        if (name === currentState) return;
+        const cfg = STATES[name];
+
+        // Breathe speed
+        sprite.style.animationDuration = cfg.breatheDur;
+
+        // Happy wrapper jump
+        wrapper.style.transform = cfg.wrapperY !== '0px'
+          ? `translateY(${cfg.wrapperY})`
+          : '';
+
+        // Body color overlays
+        bodyThink.style.opacity = (name === 'thinking') ? '1' : '0';
+        bodyHappy.style.opacity = (name === 'happy')    ? '1' : '0';
+
+        // Mouth cross-fade
+        Object.values(mouthEls).forEach(el => { el.style.opacity = '0'; });
+        mouthEls[name].style.opacity = '1';
+
+        // Button active classes
+        buttons.forEach(btn =>
+          btn.classList.toggle('active', btn.dataset.state === name)
+        );
+
+        // State label
+        stateLabel.textContent   = name;
+        stateLabel.style.color   = cfg.labelColor;
+
+        currentState = name;
+
+        // Re-apply pupils with new base offset + current mouse offset
+        applyPupils(mouseOffset.dx, mouseOffset.dy);
+      }
+
+      // ── Pupil positioning ──
+      function applyPupils(mouseDx, mouseDy) {
+        const baseDy = STATES[currentState].baseDy;
+        let dx = mouseDx;
+        let dy = mouseDy + baseDy;
+
+        // Clamp total offset to socket boundary
+        const mag = Math.sqrt(dx * dx + dy * dy);
+        if (mag > SOCKET_LIMIT) {
+          const s = SOCKET_LIMIT / mag;
+          dx *= s;
+          dy *= s;
+        }
+
+        const t = v => v.toFixed(3);
+        const tr = `translate(${t(dx)}, ${t(dy)})`;
+        leftEl.setAttribute('transform',  tr);
+        rightEl.setAttribute('transform', tr);
+        shineL.setAttribute('transform',  tr);
+        shineR.setAttribute('transform',  tr);
+      }
+
+      function resetPupils() {
+        mouseOffset = { dx: 0, dy: 0 };
+        applyPupils(0, 0);
+      }
+
+      // ── Eye tracking ──
+      const SVG_SIZE = 200;
+
+      window.addEventListener('mousemove', function (e) {
+        const rect     = sprite.getBoundingClientRect();
+        const spriteCX = rect.left + rect.width  / 2;
+        const spriteCY = rect.top  + rect.height / 2;
+
+        const pxToSvg = SVG_SIZE / rect.width;
+        let dx = (e.clientX - spriteCX) * pxToSvg;
+        let dy = (e.clientY - spriteCY) * pxToSvg;
+
+        // Clamp mouse contribution to MAX_MOUSE_OFFSET
+        const mag = Math.sqrt(dx * dx + dy * dy);
+        if (mag > MAX_MOUSE_OFFSET) {
+          dx = dx / mag * MAX_MOUSE_OFFSET;
+          dy = dy / mag * MAX_MOUSE_OFFSET;
+        }
+
+        mouseOffset = { dx, dy };
+        applyPupils(dx, dy);
+
+        clearTimeout(idleTimer);
+        idleTimer = setTimeout(resetPupils, IDLE_DELAY);
+      });
+
+      // ── Button listeners ──
+      buttons.forEach(btn =>
+        btn.addEventListener('click', () => setState(btn.dataset.state))
+      );
+
+      // ── Init ──
+      // CSS already shows #mouth-idle; sync JS state
+      mouseOffset = { dx: 0, dy: 0 };
+
+    })();
+  </script>
+</body>
+</html>

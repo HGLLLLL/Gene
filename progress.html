@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sprite 專案進度紀錄</title>
+  <style>
+    :root {
+      --bg:        #0e1117;
+      --surface:   #161b26;
+      --border:    #2a3344;
+      --accent:    #aaddee;
+      --accent-hi: #d6f0f5;
+      --accent-lo: #6cb8cc;
+      --text:      #cdd9e5;
+      --muted:     #6b7a90;
+      --done:      #4caf8a;
+      --todo:      #546880;
+      --radius:    10px;
+    }
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap');
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding: 40px 20px; }
+    .container { max-width: 760px; margin: 0 auto; }
+    header { display: flex; align-items: center; gap: 18px; margin-bottom: 40px; }
+    .sprite-preview svg { width: 64px; height: 64px; filter: drop-shadow(0 4px 10px rgba(170,221,238,.35)); }
+    .header-text h1 { font-size: 1.5rem; font-weight: 600; color: var(--accent-hi); letter-spacing: -.02em; }
+    .header-text p { font-size: .85rem; color: var(--muted); margin-top: 4px; }
+    section { margin-bottom: 36px; }
+    section h2 { font-size: .75rem; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: 14px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; margin-bottom: 12px; transition: border-color .2s; }
+    .card:hover { border-color: var(--accent-lo); }
+    .card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .card-title { font-size: .95rem; font-weight: 500; color: var(--accent-hi); }
+    .card-sub { font-size: .82rem; color: var(--muted); margin-top: 6px; }
+    .card-details { margin-top: 12px; font-size: .8rem; color: var(--text); line-height: 1.6; }
+    .card-details ul { list-style: none; }
+    .card-details li::before { content: '·  '; color: var(--accent-lo); }
+    .badge { flex-shrink: 0; font-size: .7rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; padding: 3px 9px; border-radius: 20px; }
+    .badge.done { background: rgba(76,175,138,.15); color: var(--done); border: 1px solid rgba(76,175,138,.3); }
+    .badge.todo { background: rgba(84,104,128,.15); color: var(--todo); border: 1px solid rgba(84,104,128,.25); }
+    .file-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; font-size: .78rem; color: var(--accent); text-decoration: none; padding: 4px 10px; border: 1px solid var(--border); border-radius: 6px; transition: background .2s, border-color .2s; }
+    .file-link:hover { background: rgba(170,221,238,.08); border-color: var(--accent); }
+    .decision { border-left: 3px solid var(--accent-lo); padding-left: 14px; margin-bottom: 12px; }
+    .decision-title { font-size: .85rem; font-weight: 500; color: var(--text); }
+    .decision-body { font-size: .8rem; color: var(--muted); margin-top: 4px; line-height: 1.55; }
+    footer { text-align: center; font-size: .72rem; color: var(--muted); margin-top: 50px; padding-top: 20px; border-top: 1px solid var(--border); }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="sprite-preview">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+        <defs>
+          <radialGradient id="bG" cx="42%" cy="35%" r="58%">
+            <stop offset="0%" stop-color="#d6f0f5"/><stop offset="55%" stop-color="#aaddee"/><stop offset="100%" stop-color="#6cb8cc"/>
+          </radialGradient>
+          <radialGradient id="sG" cx="50%" cy="40%" r="50%">
+            <stop offset="0%" stop-color="#f0f8fb"/><stop offset="100%" stop-color="#d8eef5"/>
+          </radialGradient>
+        </defs>
+        <path d="M100 18 C100 18,148 60,158 108 C168 148,148 178,100 180 C52 178,32 148,42 108 C52 60,100 18,100 18 Z" fill="url(#bG)"/>
+        <ellipse cx="78"  cy="110" rx="17" ry="19" fill="url(#sG)"/>
+        <circle  cx="78"  cy="112" r="8"  fill="#1a1a2e"/>
+        <circle  cx="81"  cy="108" r="2.5" fill="#fff" opacity=".75"/>
+        <ellipse cx="122" cy="110" rx="17" ry="19" fill="url(#sG)"/>
+        <circle  cx="122" cy="112" r="8"  fill="#1a1a2e"/>
+        <circle  cx="125" cy="108" r="2.5" fill="#fff" opacity=".75"/>
+        <path d="M87 142 Q100 154 113 142" fill="none" stroke="#5a9fb0" stroke-width="2.8" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="header-text">
+      <h1>Sprite 動畫專案進度</h1>
+      <p>水滴精靈 · 從靜態到動態的開發紀錄</p>
+    </div>
+  </header>
+
+  <section>
+    <h2>Milestones</h2>
+
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">v1 — 靜態精靈建立</div>
+          <div class="card-sub">2026-05-22 · sprite.html</div>
+        </div>
+        <span class="badge done">Done</span>
+      </div>
+      <div class="card-details">
+        <ul>
+          <li>200×200 SVG 水滴形身體（Bezier 路徑）</li>
+          <li>主色 #aaddee，放射狀漸層 + 高光 ellipse</li>
+          <li>眼眶（白色 ellipse） + 眼球（獨立 circle，id=left/right-pupil）</li>
+          <li>嘴巴弧線（id=mouth）</li>
+          <li>feDropShadow 陰影，整體包於 div#sprite</li>
+        </ul>
+        <a class="file-link" href="sprite.html" target="_blank">↗ 開啟 sprite.html</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">v2 — 呼吸動畫</div>
+          <div class="card-sub">2026-05-22 · sprite.html（已合併入 v1）</div>
+        </div>
+        <span class="badge done">Done</span>
+      </div>
+      <div class="card-details">
+        <ul>
+          <li>CSS @keyframes 對 #body 做 scaleY 微幅縮放（±3%）</li>
+          <li>transform-origin 設在底部，模擬吸氣膨脹效果</li>
+          <li>動畫週期約 3.5s，easing: ease-in-out</li>
+          <li>眼球與嘴巴同步微移（視覺穩定感）</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">v3 — 視線追蹤（滑鼠跟隨）</div>
+          <div class="card-sub">2026-05-22 · sprite.html（已合併）</div>
+        </div>
+        <span class="badge done">Done</span>
+      </div>
+      <div class="card-details">
+        <ul>
+          <li>監聽 mousemove，計算滑鼠與眼球中心夾角</li>
+          <li>透過 setAttribute('cx'/'cy') 移動 left/right-pupil</li>
+          <li>限制眼球移動半徑 ≤ socket radius − pupil radius</li>
+          <li>加入 lerp 阻尼，避免瞬移感</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">v4 — 表情切換</div>
+          <div class="card-sub">待開發 · sprite-v4-expressions.html</div>
+        </div>
+        <span class="badge todo">Todo</span>
+      </div>
+      <div class="card-details">
+        <ul>
+          <li>#mouth path 的 d 屬性插值（smile / neutral / surprised）</li>
+          <li>眼球縮放模擬眨眼</li>
+          <li>可透過鍵盤快捷鍵或 JS API 觸發</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>設計決策紀錄</h2>
+    <div class="decision">
+      <div class="decision-title">水滴形 vs 圓形</div>
+      <div class="decision-body">選擇水滴形（頂部收尖、底部飽滿）讓精靈有方向感，「會呼吸的水滴」隱喻更直觀。Bezier 控制點手工調整，確保左右完全對稱。</div>
+    </div>
+    <div class="decision">
+      <div class="decision-title">眼球獨立元素</div>
+      <div class="decision-body">left-pupil / right-pupil 使用 &lt;circle&gt; 而非 clipPath，之後 JS 僅需 setAttribute('cx', x) 即可驅動，保持最低耦合。</div>
+    </div>
+    <div class="decision">
+      <div class="decision-title">顏色策略</div>
+      <div class="decision-body">主色 #aaddee，亮部往 #d6f0f5 過渡，暗部壓到 #6cb8cc（飽和度提高 ~15%）。陰影選 #4a9fb5（同色相高彩度），避免死黑陰影破壞水感。</div>
+    </div>
+    <div class="decision">
+      <div class="decision-title">高光 ellipse</div>
+      <div class="decision-body">身體左上旋轉橢圓形漸層，模擬環境光反射，是讓扁平 SVG 產生立體感的最低成本手段。</div>
+    </div>
+  </section>
+
+  <footer>Sprite Project · 進度紀錄 · 無框架依賴</footer>
+</div>
+</body>
+</html>
